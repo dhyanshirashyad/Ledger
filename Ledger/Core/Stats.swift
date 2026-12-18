@@ -7,6 +7,7 @@ struct Contribution: Identifiable {
     let exercise: String
     let ordinal: Int
     let fraction: Double
+    let direct: Bool
     let exposure: Double
     var weighted: Double { fraction * exposure }
 }
@@ -14,8 +15,8 @@ struct Contribution: Identifiable {
 struct Volume {
     var trace: [Contribution] = []
     var days = 0
-    var direct: Double { trace.filter { $0.fraction == 1 }.reduce(0) { $0 + $1.exposure } }
-    var indirect: Double { trace.filter { $0.fraction < 1 }.reduce(0) { $0 + $1.exposure } }
+    var direct: Double { trace.filter { $0.direct }.reduce(0) { $0 + $1.exposure } }
+    var indirect: Double { trace.filter { !$0.direct }.reduce(0) { $0 + $1.exposure } }
     var weighted: Double { trace.reduce(0) { $0 + $1.weighted } }
     static let parents = ["Chest": ["Upper chest","Mid chest","Lower chest"],
                           "Delts": ["Front delts","Side delts","Rear delts"],
@@ -29,15 +30,16 @@ struct Volume {
             let initial = result.trace.count
             for block in session.blocks {
                 let targets = parents[muscle] ?? [muscle]
-                let credit = targets.compactMap { block.move.muscles[$0] }.max() ?? 0
-                if credit <= 0 { continue }
+                let credit = targets.map { block.move.credit(for: $0) }.max() ?? 0
+                let raw = targets.compactMap { block.move.muscles[$0] }.max() ?? 0
+                if raw <= 0 { continue }
                 for (i, row) in block.rows.enumerated() where row.kind != "Warm-up" {
                     let completed = row.results.filter { $0.done && $0.valid }.count
                     let share = planned ? 1.0 : Double(completed) / Double(row.results.count)
                     if share == 0 { continue }
                     result.trace.append(Contribution(id: row.id, session: session.title, date: session.start,
                                                      exercise: block.move.label, ordinal: i+1,
-                                                     fraction: credit, exposure: share))
+                                                     fraction: credit, direct: raw == 1, exposure: share))
                 }
             }
             if result.trace.count > initial {
@@ -92,7 +94,8 @@ extension Journal {
         }.max { $0.date < $1.date }?.value
     }
 
-    func samples(for movement: Movement, metric: Metric, right: Bool, reps: Int? = nil) -> [Sample] {
+    func samples(for movement: Movement, metric: Metric, right: Bool, reps: Int? = nil,
+                 kind: String? = nil, maxRPE: Double? = nil, minRIR: Double? = nil) -> [Sample] {
         var best: [Int: Double] = [:]
         var points: [Sample] = []
         for item in history.reversed() {
@@ -101,9 +104,16 @@ extension Journal {
             var candidates: [(Double, Effort, Bool)] = []
             let blocks = item.blocks.filter { movement.matches($0.move) }
             for row in blocks.flatMap(\.rows) where row.kind != "Warm-up" {
-                let chosen = right ? row.right : row.first
+                guard kind == nil || row.kind == kind else { continue }
+                let chosen = right && metric != .gap ? row.right : row.first
                 guard let effort = chosen, effort.done, effort.valid, let count = effort.count,
                       let kg = effort.kg, reps == nil || reps == count else { continue }
+                func included(_ e: Effort) -> Bool {
+                    if let maxRPE, (e.rpe ?? .infinity) > maxRPE { return false }
+                    if let minRIR, (e.rir ?? -1) < minRIR { return false }
+                    return true
+                }
+                guard included(effort) else { continue }
                 var load = kg
                 if movement.basis == .assisted || movement.basis == .added {
                     load = mass.map { $0 + (movement.basis == .assisted ? -kg : kg) } ?? 0
@@ -118,12 +128,12 @@ extension Journal {
                     value = load * 36 / Double(37 - count)
                 case .volume:
                     guard !movement.timed, movement.basis != .legacy, movement.basis != .assisted else { continue }
-                    value = kg * Double(count) * (movement.basis == .each ? 2 : 1)
+                    value = kg * Double(count) * (movement.basis == .each && !movement.sides ? 2 : 1)
                 case .relative:
                     guard let mass, load > 0, movement.basis != .legacy, movement.basis != .assisted else { continue }
                     value = load / mass
                 case .gap:
-                    guard let r = row.right, r.done, r.valid, row.first.done, row.first.valid,
+                    guard !movement.timed, let r = row.right, included(r), r.done, r.valid, row.first.done, row.first.valid,
                           let lkg = row.first.kg, let rkg = r.kg, r.count == row.first.count,
                           max(lkg,rkg) > 0, ![Basis.assisted, .added, .legacy].contains(movement.basis) else { continue }
                     value = 100 * (rkg - lkg) / max(rkg,lkg)
@@ -134,7 +144,8 @@ extension Journal {
                 best[count] = max(best[count] ?? kg, kg)
                 candidates.append((value, effort, record))
             }
-            guard var top = candidates.max(by: { $0.0 < $1.0 }) else { continue }
+            let assisted = metric == .load && movement.basis == .assisted
+            guard var top = candidates.max(by: { assisted ? $0.0 > $1.0 : $0.0 < $1.0 }) else { continue }
             if metric == .volume { top.0 = candidates.reduce(0) { $0 + $1.0 } }
             if metric == .gap { top.0 = candidates.reduce(0) { $0 + $1.0 } / Double(candidates.count) }
             points.append(Sample(id: item.id, date: item.start, value: top.0, title: item.title, result: top.1,

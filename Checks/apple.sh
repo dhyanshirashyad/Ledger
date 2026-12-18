@@ -14,4 +14,4 @@ print(max(phones)[1])')
 args=(-project Ledger.xcodeproj -scheme Ledger -configuration Debug -destination "platform=iOS Simulator,id=$sim" -parallel-testing-enabled NO)
 xcodebuild "${args[@]}" build-for-testing
 xcodebuild "${args[@]}" test-without-building
-xcodebuild -project Ledger.xcodeproj -scheme Ledger -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project Ledger.xcodeproj -scheme Ledger -configuration Release -destination 'generic/platform=iOS' LEDGER_HEALTH=YES CODE_SIGNING_ALLOWED=NO build

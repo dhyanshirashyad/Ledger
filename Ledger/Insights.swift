@@ -12,10 +12,19 @@ struct Insights: View {
     @State private var right = false
     @State private var reps: Int?
     @State private var cursor: Date?
+    @State private var phase: UUID?
+    @State private var setKind: String?
+    @State private var maxRPE: Double?
+    @State private var minRIR: Double?
 
     private var interval: DateInterval {
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())
+        if let phase, let periods = store.book.settings.phases,
+           let selected = periods.first(where: { $0.id == phase }) {
+            let until = periods.map(\.start).filter { $0 > selected.start }.min() ?? Date()
+            return DateInterval(start: selected.start, end: max(until,selected.start))
+        }
         let last = days == -1 ? cal.startOfDay(for: end) : today
         let finish = cal.date(byAdding: .day, value: 1, to: last) ?? last
         let first: Date
@@ -45,13 +54,23 @@ struct Insights: View {
                         Text("Strength").tag(false)
                         Text("Muscles").tag(true)
                     }.pickerStyle(.segmented)
+                    if let periods = store.book.settings.phases, !periods.isEmpty {
+                        Picker("Phase", selection: $phase) {
+                            Text("Use period").tag(nil as UUID?)
+                            ForEach(periods.sorted { $0.start > $1.start }) { goal in
+                                Text(goal.goal.rawValue + " · " + goal.start.formatted(date: .abbreviated, time: .omitted))
+                                    .tag(Optional(goal.id))
+                            }
+                        }
+                    }
                     Picker("Period", selection: $days) {
                         ForEach([7,14,28,90], id: \.self) { Text("Last \($0) days") }
                         Text("This week").tag(1)
                         Text("All time").tag(0)
                         Text("Custom").tag(-1)
                     }
-                    if days == -1 {
+                    .disabled(phase != nil)
+                    if days == -1 && phase == nil {
                         DatePicker("From", selection: $start, in: ...end, displayedComponents: .date)
                         DatePicker("To", selection: $end, in: start..., displayedComponents: .date)
                     }
@@ -66,12 +85,14 @@ struct Insights: View {
                         description: Text("Finish a workout or import history from Today."))
                 }
             }.navigationTitle("Insights")
+                .onChange(of: store.book.settings.phases) { _, _ in phase = nil }
         }
     }
 
     @ViewBuilder private func strength(_ options: [Movement], _ range: DateInterval) -> some View {
         let move = options[min(index, options.count - 1)]
-        let points = store.book.samples(for: move, metric: metric, right: move.sides && right, reps: reps)
+        let points = store.book.samples(for: move, metric: metric, right: move.sides && right, reps: reps,
+                                        kind: setKind, maxRPE: maxRPE, minRIR: minRIR)
             .filter { $0.date >= range.start && $0.date < range.end }
         Section {
             Picker("Exercise", selection: $index) {
@@ -86,7 +107,16 @@ struct Insights: View {
                 Picker("Side", selection: $right) { Text("Left").tag(false); Text("Right").tag(true) }
                     .pickerStyle(.segmented)
             }
-            NumberBox(title: move.timed ? "seconds filter" : "exact reps filter", number: $reps)
+            DisclosureGroup("Set filters") {
+                Picker("Type", selection: $setKind) {
+                    Text("All except warm-up").tag(nil as String?)
+                    ForEach(Round.kinds.filter { $0 != "Warm-up" }, id: \.self) { Text($0).tag(Optional($0)) }
+                }
+                NumberBox(title: move.timed ? "seconds filter" : "exact reps filter", number: $reps)
+                NumberBox(title: "Max RPE", number: $maxRPE)
+                NumberBox(title: "Min RIR", number: $minRIR)
+                Button("Clear filters") { setKind = nil; reps = nil; maxRPE = nil; minRIR = nil }
+            }
         }.onChange(of: index) { _, _ in metric = .load; reps = nil; cursor = nil; right = false }
         Section {
             if let latest = points.last {
@@ -102,6 +132,13 @@ struct Insights: View {
                     PointMark(x: .value("Date", point.date), y: .value(metric.rawValue, number(point.value)))
                         .symbolSize(point.id == selected.id ? 80 : 22).foregroundStyle(Color.tide)
                 }.chartXSelection(value: $cursor).frame(height: 185)
+                if let first = points.first, first.id != latest.id {
+                    HStack {
+                        Text("First → latest")
+                        Spacer()
+                        Text(value(first.value) + " → " + value(latest.value)).monospacedDigit()
+                    }.font(.subheadline)
+                }
                 if points.count < 3 { Text("Too few sessions for a trend.").font(.caption) }
             } else { Text("No comparable results. Try another metric or period.") }
             Text(explanation(move)).font(.caption).foregroundStyle(.secondary)
@@ -154,6 +191,7 @@ struct Insights: View {
         return number(n).short + suffix
     }
     private func explanation(_ move: Movement) -> String {
+        if metric == .load && move.basis == .assisted { return "Lowest assistance recorded per session. Compare at matched reps." }
         switch metric {
         case .estimate: return "Brzycki · load × 36 / (37 − reps), 1–10 reps. Uses system mass for added weight. Effort and fatigue affect accuracy."
         case .relative: return "Load ÷ most recent body mass within seven days. Added weight includes body mass."
@@ -215,6 +253,7 @@ struct MuscleList: View {
                         ForEach(stats.trace) { line in
                             VStack(alignment: .leading) {
                                 Text("\(line.exercise) · set \(line.ordinal)").bold()
+                                Text(line.direct ? "Direct" : "Indirect").font(.caption)
                                 Text("\(line.session) · \(line.date.formatted(date: .abbreviated, time: .omitted))")
                                 Text("\(line.exposure.short) × \(line.fraction.short) = \(line.weighted.short)").foregroundStyle(Color.tide)
                             }

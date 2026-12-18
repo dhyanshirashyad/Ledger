@@ -120,17 +120,6 @@ struct Editor: View {
     }
 }
 
-extension Journal {
-    func previous(_ move: Movement, before date: Date) -> Block? {
-        for session in history where session.start < date {
-            if let block = session.blocks.first(where: { $0.move.matches(move) && $0.rows.contains(where: \.logged) }) {
-                return block
-            }
-        }
-        return nil
-    }
-}
-
 struct ExerciseSection: View {
     @EnvironmentObject var store: Store
     @Binding var block: Block
@@ -204,6 +193,7 @@ struct RoundView: View {
     let prior: Round?
     let onRest: (Int) -> Void
     @State private var details = false
+    @State private var confirmPair = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -215,10 +205,13 @@ struct RoundView: View {
                 Spacer()
                 if move.sides && !row.logged {
                     Button("Both equal") {
-                        row.first.done = true
-                        row.right = row.first
-                        onRest(move.rest)
-                    }.disabled(!row.first.valid || (row.right != Effort() && row.right != row.first))
+                        if row.right != Effort() && row.right != row.first { confirmPair = true }
+                        else { confirmBoth() }
+                    }.disabled(!row.first.valid)
+                    .confirmationDialog("Replace the pending right result with the left?", isPresented: $confirmPair,
+                                        titleVisibility: .visible) {
+                        Button("Copy left and finish both") { confirmBoth() }
+                    }
                 }
             }
             if details {
@@ -242,6 +235,14 @@ struct RoundView: View {
                 result(right, side: "R", old: prior?.right)
             }
         }.buttonStyle(.borderless).padding(.vertical, 5)
+            .listRowBackground(row.credit == 1 ? Color.tide.opacity(0.09) : Color(uiColor: .secondarySystemGroupedBackground))
+    }
+
+    private func confirmBoth() {
+        guard !row.logged, row.first.valid, move.sides else { return }
+        row.first.done = true
+        row.right = row.first
+        onRest(move.rest)
     }
 
     @ViewBuilder private func result(_ value: Binding<Effort>, side: String, old: Effort?) -> some View {

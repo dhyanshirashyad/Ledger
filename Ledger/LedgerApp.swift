@@ -58,6 +58,7 @@ struct Home: View {
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                 }
+                Dashboard()
                 Section("Latest sessions") {
                     if store.book.history.isEmpty {
                         Button("Bring in Iron history", systemImage: "square.and.arrow.down") { settings = true }
@@ -107,9 +108,10 @@ struct Hero: View {
         let start = calendar.date(byAdding: .day, value: -6, to: today) ?? today
         let recent = store.book.history.filter { $0.start >= start && $0.start <= Date() }
         let draft = store.book.draft
-        let rotation = store.book.settings.plans.first
-        let day = rotation?.index(on: today)
-        let scheduled: Session? = day.flatMap { rotation?.days[$0] }
+        let period = store.book.settings.schedule?.last
+        let due = period?.calendar.startOfDay(for: Date())
+        let scheduled = period?.slots(through: Date(), history: store.book.history)
+            .first(where: { $0.due == due && $0.completed == nil })?.template
         VStack(alignment: .leading, spacing: 18) {
             Text("LAST 7 DAYS").font(.caption.bold()).tracking(2).foregroundStyle(Color.foam)
             HStack(alignment: .firstTextBaseline) {
@@ -133,7 +135,7 @@ struct Hero: View {
                 }
             }
             if let draft { Text("In progress · \(draft.title)") }
-            else if rotation != nil { Text(scheduled?.title ?? "Rest day") }
+            else if period != nil { Text(scheduled?.title ?? "No remaining workout today") }
             Button {
                 store.start(scheduled?.repeatable ?? Session())
             } label: {

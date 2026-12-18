@@ -40,6 +40,11 @@ struct ProgressLog: View {
                     Button("Log measurement", systemImage: "plus") { adding = true }
                 }
                 Section {
+                    NavigationLink("Training phases") { Phases() }
+                    NavigationLink("Compare progress photos") { PhotoComparison() }
+                    if HealthOptions.enabled { NavigationLink("Apple Health") { HealthOptions() } }
+                }
+                Section {
                     ForEach(series.reversed()) { reading in
                         LabeledContent(reading.date.formatted(), value: display(reading).short)
                     }.onDelete { offsets in

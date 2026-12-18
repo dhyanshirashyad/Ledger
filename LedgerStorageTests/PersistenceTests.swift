@@ -3,7 +3,7 @@ import XCTest
 
 final class PersistenceTests: XCTestCase {
     @MainActor
-    func testResumeFinishAndRestore() throws {
+    func testResumeFinishAndRestore() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let movement = Movement(name: "Cable curl", basis: .machine, sides: true)
@@ -33,6 +33,35 @@ final class PersistenceTests: XCTestCase {
         let recovered = try JSONDecoder().decode(Archive.self, from: file).unpack()
         try reopened.save(recovered, from: finished)
         XCTAssertEqual(try reopened.read(), original)
+    }
+
+    @MainActor
+    func testImportedHistorySurvivesReplacementAndReopen() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let data = Data("""
+        [{"title":"Day 1","start":"2025-03-08T20:00:00Z","end":"2025-03-08T20:45:00Z",
+          "exercises":[{"exerciseName":"Press","sets":[{"repetitions":8,"weight":72.5,"rpe":8.5},
+          {"repetitions":0,"weight":75,"tag":"failure"}]}]},
+         {"title":"Day 2","start":"2025-03-09T20:00:00Z","end":"2025-03-09T20:31:00Z",
+          "exercises":[{"exerciseName":"Row","sets":[{"repetitions":10,"weight":15,"comment":"Slow"}]}]}]
+        """.utf8)
+        let empty = Journal()
+        let preview = try ImportPreview(data:data, fingerprint:Archive.hash(data), current:empty)
+        do {
+            let db = try Database(directory: root)
+            try db.save(preview.result, from: db.read())
+            try db.verifyTransfer(preview.result)
+            let saved = try Archive.pack(preview.result)
+            try db.save(empty, from: preview.result)
+            try db.verifyTransfer(empty)
+            let recovered = try JSONDecoder().decode(Archive.self, from:saved).unpack()
+            try db.save(recovered, from: empty)
+        }
+        let reopened = try Database(directory:root)
+        let book = try reopened.read()
+        XCTAssertEqual(book.history,preview.result.history)
+        XCTAssertEqual(try ImportPreview(data:data, fingerprint:"reformatted", current:book).added,0)
     }
 
     func testDamagedArchiveRejected() throws {

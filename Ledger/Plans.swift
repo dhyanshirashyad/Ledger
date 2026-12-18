@@ -3,10 +3,15 @@ import SwiftUI
 struct Plans: View {
     @EnvironmentObject var store: Store
     @State private var editing: Rotation?
-    @State private var creating = false
+    @State private var editingTemplate: Session?
     var body: some View {
         NavigationStack {
             List {
+                if let periods = store.book.settings.schedule, !periods.isEmpty {
+                    Section("Training history") {
+                        NavigationLink("Adherence & comparisons") { AdherenceView() }
+                    }
+                }
                 Section("Rotations") {
                     Button("New rotation", systemImage: "plus") { editing = Rotation(name: "My rotation") }
                     ForEach(store.book.settings.plans) { plan in
@@ -14,7 +19,7 @@ struct Plans: View {
                             HStack {
                                 Text(plan.name).font(.headline)
                                 Spacer()
-                                if store.book.settings.plans.first?.id == plan.id {
+                                if store.book.settings.schedule?.last?.snapshot.id == plan.id {
                                     Text("ACTIVE").font(.caption.bold()).foregroundStyle(Color.tide)
                                 }
                             }
@@ -24,54 +29,76 @@ struct Plans: View {
                                 Spacer()
                                 Button("Make active") {
                                     store.change { book in
-                                        book.settings.plans.removeAll { $0.id == plan.id }
-                                        book.settings.plans.insert(plan, at: 0)
+                                        book.settings.activate(plan)
                                     }
-                                }.disabled(store.book.settings.plans.first?.id == plan.id)
+                                }.disabled(store.book.settings.schedule?.last?.snapshot.id == plan.id)
                             }.buttonStyle(.borderless)
                         }.padding(.vertical, 6)
                     }
                 }
                 Section("Templates") {
-                    Button("Build template", systemImage: "square.and.pencil") { creating = true }
+                    Button("Build template", systemImage: "square.and.pencil") { editingTemplate = Session(title: "") }
                     ForEach(store.book.settings.templates) { template in
-                        Button {
-                            store.start(template.repeatable)
-                        } label: {
-                            VStack(alignment: .leading) {
-                                Text(template.title).font(.headline)
-                                Text("\(template.blocks.count) exercises · Start").font(.caption)
-                            }
-                        }.disabled(store.book.draft != nil)
+                        HStack {
+                            Button {
+                                store.start(template.repeatable)
+                            } label: {
+                                VStack(alignment: .leading) {
+                                    Text(template.title).font(.headline)
+                                    Text("\(template.blocks.count) exercises · Start").font(.caption)
+                                }
+                            }.disabled(store.book.draft != nil)
+                            Spacer()
+                            Button("Edit") { editingTemplate = template }
+                        }.buttonStyle(.borderless)
                     }
                 }
             }.navigationTitle("Routines")
                 .sheet(item: $editing) { plan in RotationEditor(plan: plan) }
-                .sheet(isPresented: $creating) { NewTemplate() }
+                .sheet(item: $editingTemplate) { TemplateEditor(template: $0) }
         }
     }
 }
 
-struct NewTemplate: View {
+struct TemplateEditor: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) var dismiss
-    @State private var template = Session(title: "")
+    @State var template: Session
     @State private var adding = false
     var body: some View {
         NavigationStack {
             List {
                 TextField("Template name", text: $template.title)
                 ForEach($template.blocks) { $block in
-                    CountControl(block: $block)
+                    DisclosureGroup(block.move.label) {
+                        CountControl(block: $block)
+                        TextField("Notes", text: $block.note)
+                        TextField("Superset group", text: $block.superset)
+                        Stepper("Rest · \(block.move.rest)s", value: $block.move.rest, in: 0...3600, step: 15)
+                        ForEach($block.rows) { $row in
+                            Picker("Set", selection: $row.kind) {
+                                ForEach((Round.kinds + [row.kind]).uniqed(), id: \.self) { Text($0) }
+                            }
+                            HStack {
+                                NumberBox(title: "Min", number: $row.low)
+                                NumberBox(title: "Max", number: $row.high)
+                            }
+                        }
+                    }
                 }.onMove { template.blocks.move(fromOffsets: $0, toOffset: $1) }
                     .onDelete { template.blocks.remove(atOffsets: $0) }
                 Button("Add exercise") { adding = true }
-            }.navigationTitle("New template")
+                Text("Existing rotations keep their saved exercises. Replace a day in the rotation to adopt these changes.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }.navigationTitle("Template")
                 .toolbar {
                     EditButton()
                     Button("Save") {
                         template.routine = template.id
-                        if store.change({ $0.settings.templates.append(template) }) { dismiss() }
+                        if store.change({ book in
+                            book.settings.templates.removeAll { $0.id == template.id }
+                            book.settings.templates.append(template)
+                        }) { dismiss() }
                     }.disabled(template.title.isEmpty || template.blocks.isEmpty)
                 }
                 .sheet(isPresented: $adding) {
@@ -164,8 +191,12 @@ struct RotationEditor: View {
                         var next = plan
                         if copy { next.id = UUID() }
                         if store.change({ book in
-                            if let index = book.settings.plans.firstIndex(where: { $0.id == next.id }) {
+                            if book.settings.schedule?.last?.snapshot.id == next.id {
+                                book.settings.activate(next)
+                            } else if let index = book.settings.plans.firstIndex(where: { $0.id == next.id }) {
                                 book.settings.plans[index] = next
+                            } else if book.settings.plans.isEmpty {
+                                book.settings.activate(next)
                             } else { book.settings.plans.append(next) }
                         }) { dismiss() }
                     }.disabled(plan.days.isEmpty || plan.name.isEmpty)

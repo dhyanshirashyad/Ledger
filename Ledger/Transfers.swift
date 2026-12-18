@@ -53,14 +53,14 @@ struct DataSettings: View {
                 Section {
                     Button("Import Iron or restore Ledger", systemImage: "tray.and.arrow.down") { choosing = true }
                         .disabled(store.book.draft != nil)
-                    Button("Export complete backup", systemImage: "square.and.arrow.up") {
+                    Button("Export journal backup", systemImage: "square.and.arrow.up") {
                         export("Ledger-backup") { try Archive.pack(store.book) }
                     }
                     if let url = store.recovery, FileManager.default.fileExists(atPath: url.path) {
                         Button("Preview pre-transfer checkpoint") { load(url) }.disabled(store.book.draft != nil)
                     }
                 } header: { Text("Your data") } footer: {
-                    Text("Finish your session before importing. Choose Iron’s Backup (.ironbackup) for plans and custom exercises. Keep the original file. Ledger backups contain private data and are not encrypted. Choose a protected destination.")
+                    Text("Finish your session before importing. Choose Iron’s Backup (.ironbackup) for plans and custom exercises. Keep the original file. Ledger backups include measurements and imported weight, but exclude photos. They are unencrypted. Choose a protected destination.")
                 }
                 Section {
                     NavigationLink("Export for AI") {

@@ -15,11 +15,15 @@ struct Movement: Codable, Identifiable, Equatable {
     var rest = 90
     var betweenSides = false
     var timed = false
-    var label: String { variant.isEmpty ? name : "\(name) · \(variant)" }
+    var setup: Equipment?
+    var family: UUID?
+    var label: String {
+        [name, variant, setup?.summary ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
 
     func matches(_ other: Movement) -> Bool {
         id == other.id && variant == other.variant && basis == other.basis &&
-        sides == other.sides && timed == other.timed
+        sides == other.sides && timed == other.timed && setup == other.setup
     }
 
     static let groups = ["Upper chest","Mid chest","Lower chest","Lats","Upper back","Spinal erectors",
@@ -129,6 +133,11 @@ struct Settings: Codable, Equatable {
     var pounds = false
     var showEffort = false
     var targets: [String: Int] = [:]
+    // Optional additions keep existing v1 archives and SQLite preferences readable.
+    var equipment: [Equipment]?
+    var phases: [Phase]?
+    var schedule: [PlanPeriod]?
+    var panels: [Panel]?
 }
 
 struct Journal: Codable, Equatable {
@@ -138,19 +147,56 @@ struct Journal: Codable, Equatable {
     var draft: Session? { sessions.first { $0.end == nil } }
     var history: [Session] { sessions.filter { $0.end != nil }.sorted { $0.start > $1.start } }
 
+    func previous(_ move: Movement, before date: Date) -> Block? {
+        for session in history where session.start < date {
+            if let block = session.blocks.first(where: { $0.move.matches(move) && $0.rows.contains(where: \.logged) }) {
+                return block
+            }
+        }
+        return nil
+    }
+
+    func prefilled(_ session: Session) -> Session {
+        var copy = session
+        for (index, block) in session.blocks.enumerated() {
+            let prior = previous(block.move, before: session.start)
+            func fill(_ current: Effort, _ old: Effort?) -> Effort {
+                guard !current.done else { return current }
+                var next = current
+                if let old, old.done, old.valid {
+                    next.kg = current.kg ?? old.kg
+                    next.count = current.count ?? old.count
+                }
+                if next.kg == nil && (block.move.timed || block.move.basis == .added) { next.kg = 0 }
+                return next
+            }
+            for (i,row) in block.rows.enumerated() {
+                let old = prior?.rows.dropFirst(i).first
+                let matching = old?.kind == row.kind ? old : nil
+                copy.blocks[index].rows[i].first = fill(row.first,matching?.first)
+                if let right = row.right {
+                    copy.blocks[index].rows[i].right = fill(right,matching?.right)
+                }
+            }
+        }
+        return copy
+    }
+
     func validate() throws {
         func unique<T: Identifiable>(_ items: [T]) -> Bool {
             Set(items.map(\.id)).count == items.count
         }
-        let all = sessions + settings.templates + settings.plans.flatMap { $0.days.compactMap { $0 } }
+        let plans = settings.plans + (settings.schedule ?? []).map(\.snapshot)
+        let all = sessions + settings.templates + plans.flatMap { $0.days.compactMap { $0 } }
         let blocks = all.flatMap(\.blocks)
+        try settings.validateExtras()
         guard version == 1, unique(sessions), unique(settings.library), unique(settings.templates),
               settings.targets.values.allSatisfy({ (0...100).contains($0) }),
               unique(settings.readings), unique(settings.plans), sessions.filter({ $0.end == nil }).count <= 1,
               unique(sessions.flatMap(\.blocks)), unique(sessions.flatMap(\.blocks).flatMap(\.rows)),
               settings.readings.allSatisfy({ $0.value.isFinite && $0.value > 0 }),
               (settings.library + blocks.map(\.move)).allSatisfy({ m in
-                  (0...86400).contains(m.rest) && m.muscles.values.allSatisfy { (0...1).contains($0) }
+                  (0...86400).contains(m.rest) && (m.setup?.valid ?? true) && m.muscles.values.allSatisfy { (0...1).contains($0) }
               }) else { throw LedgerError("Invalid version, duplicates or invalid settings.") }
         for item in all {
             guard item.start <= (item.end ?? item.start), unique(item.blocks) else { throw LedgerError("Check workout dates and exercises.") }

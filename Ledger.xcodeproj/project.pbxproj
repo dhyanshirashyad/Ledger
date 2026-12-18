@@ -66,6 +66,13 @@
   AAAAAAAAAAAAAAAAAAAAAAAD = {isa = XCBuildConfiguration; name = Debug; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "LEDGER DEBUG"; ENABLE_TESTABILITY = YES; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; };
   AAAAAAAAAAAAAAAAAAAAAAAF = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
     ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+    LEDGER_HEALTH = NO;
+    HEALTH_FLAG_YES = LEDGER_HEALTH;
+    HEALTH_FILE_YES = Signing/LedgerHealth.entitlements;
+    CODE_SIGN_ENTITLEMENTS = "$(HEALTH_FILE_$(LEDGER_HEALTH))";
+    SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) $(HEALTH_FLAG_$(LEDGER_HEALTH))";
+    INFOPLIST_KEY_NSHealthShareUsageDescription = "Preview body weight measurements you choose to import into Ledger.";
+    INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Save a completed strength workout you select to Apple Health.";
     CODE_SIGN_STYLE = Automatic;
     CURRENT_PROJECT_VERSION = 1;
     MARKETING_VERSION = 0.1;
@@ -79,6 +86,13 @@
   AAAAAAAAAAAAAAAAAAAAAAAE = {isa = XCBuildConfiguration; name = Release; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "LEDGER "; SWIFT_OPTIMIZATION_LEVEL = "-O"; }; };
   AAAAAAAAAAAAAAAAAAAAAA10 = {isa = XCBuildConfiguration; name = Release; buildSettings = {
     ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+    LEDGER_HEALTH = NO;
+    HEALTH_FLAG_YES = LEDGER_HEALTH;
+    HEALTH_FILE_YES = Signing/LedgerHealth.entitlements;
+    CODE_SIGN_ENTITLEMENTS = "$(HEALTH_FILE_$(LEDGER_HEALTH))";
+    SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) $(HEALTH_FLAG_$(LEDGER_HEALTH))";
+    INFOPLIST_KEY_NSHealthShareUsageDescription = "Preview body weight measurements you choose to import into Ledger.";
+    INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Save a completed strength workout you select to Apple Health.";
     CODE_SIGN_STYLE = Automatic;
     CURRENT_PROJECT_VERSION = 1;
     MARKETING_VERSION = 0.1;

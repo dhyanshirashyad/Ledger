@@ -1,26 +1,5 @@
 import CoreData
 import SwiftUI
-import CryptoKit
-
-struct Archive: Codable {
-    let schema: Int
-    let payload: Data
-    let checksum: String
-    static func hash(_ data: Data) -> String {
-        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-    }
-    static func pack(_ journal: Journal) throws -> Data {
-        try journal.validate()
-        let data = try JSONEncoder().encode(journal)
-        return try JSONEncoder().encode(Archive(schema: 1, payload: data, checksum: hash(data)))
-    }
-    func unpack() throws -> Journal {
-        guard schema == 1, Self.hash(payload) == checksum else { throw LedgerError("Unknown or damaged backup.") }
-        let book = try JSONDecoder().decode(Journal.self, from: payload)
-        try book.validate()
-        return book
-    }
-}
 
 // One SQLite transaction covers the exercise catalog, plans, drafts and completed sets.
 final class Database {
@@ -42,7 +21,7 @@ final class Database {
         let location = NSPersistentStoreDescription(url: directory.appendingPathComponent("Ledger.sqlite"))
         location.shouldAddStoreAsynchronously = false
         location.shouldMigrateStoreAutomatically = false
-        location.setOption(FileProtectionType.complete as NSObject, forKey: NSPersistentStoreFileProtectionKey)
+        location.setOption(FileProtectionType.complete.rawValue as NSString, forKey: NSPersistentStoreFileProtectionKey)
         container.persistentStoreDescriptions = [location]
         var failure: Error?
         container.loadPersistentStores { _, error in failure = error }
@@ -236,7 +215,10 @@ final class Store: ObservableObject {
         }
     }
     func start(_ session: Session = Session()) {
-        if book.draft == nil && !change({ $0.sessions.append(session) }) { return }
+        if book.draft == nil {
+            let prepared = book.prefilled(session)
+            guard change({ $0.sessions.append(prepared) }) else { return }
+        }
         tab = 1
     }
 }

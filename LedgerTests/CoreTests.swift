@@ -101,4 +101,21 @@ final class CoreTests: XCTestCase {
         let bad = try fixture("workout_data_start_end_missing.json")
         XCTAssertThrowsError(try ImportPreview(data: bad, fingerprint:"bad", current: good.result))
     }
+    func testFullArchiveReimportAndCorruption() throws {
+        XCTAssertEqual(try Archive.hash(Data("abc".utf8)), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        let source = try fixture("iron_backups/v3.ironbackup")
+        let fingerprint = try Archive.hash(source)
+        var book = try ImportPreview(data: source, fingerprint: fingerprint, current: Journal()).result
+        var draft = session(curl, [Round(first:set(),right:Effort(),leftTarget:8,rightTarget:9)])
+        draft.end = nil
+        book.sessions.append(draft)
+        let encoded = try Archive.pack(book)
+        let archive = try JSONDecoder().decode(Archive.self, from: encoded)
+        let restored = try archive.unpack()
+        XCTAssertEqual(restored, book)
+        XCTAssertTrue(try ImportPreview(data:source, fingerprint:fingerprint, current:restored).repeated)
+        let damaged = Archive(schema:1,payload:archive.payload.dropLast(),checksum:archive.checksum)
+        XCTAssertThrowsError(try damaged.unpack())
+        XCTAssertThrowsError(try Archive(schema:2,payload:archive.payload,checksum:archive.checksum).unpack())
+    }
 }

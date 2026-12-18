@@ -26,6 +26,9 @@ struct Library: View {
                         Button("Configure", systemImage: "slider.horizontal.3") { editing = move }
                             .labelStyle(.iconOnly).frame(width: 44, height: 44)
                     }.buttonStyle(.borderless)
+                    .contextMenu {
+                        Button("New variant", systemImage: "square.on.square") { editing = move.asVariant }
+                    }
                 }
             }
             .navigationTitle("Exercises").searchable(text: $search)
@@ -44,13 +47,14 @@ struct MovementForm: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) var dismiss
     @State var move: Movement
+    @State private var equipment: Equipment?
     let saved: (Movement) -> Void
     var body: some View {
         NavigationStack {
             Form {
                 Section("Exercise") {
                     TextField("Name", text: $move.name)
-                    TextField("Variant · gym, machine, grip", text: $move.variant)
+                    TextField("Variant name", text: $move.variant)
                     Picker("Weight", selection: $move.basis) {
                         ForEach(Basis.allCases, id: \.self) { Text($0.rawValue) }
                     }
@@ -58,6 +62,25 @@ struct MovementForm: View {
                     Toggle("Record seconds instead of reps", isOn: $move.timed)
                     Stepper("Rest · \(move.rest)s", value: $move.rest, in: 0...3600, step: 15)
                     if move.sides { Toggle("Rest after each side", isOn: $move.betweenSides) }
+                }
+                Section("Equipment and accessories") {
+                    Menu(move.setup?.summary ?? "Select profile") {
+                        Button("No profile") { move.setup = nil }
+                        ForEach(store.book.settings.equipment ?? []) { profile in
+                            Button(profile.summary) { move.setup = profile }
+                        }
+                    }
+                    Button("New profile", systemImage: "plus") { equipment = Equipment() }
+                    if let setup = move.setup {
+                        Button("Edit profile") { equipment = setup }
+                    }
+                    if store.book.settings.library.contains(where: { $0.id == move.id }) {
+                        Button("Save changes as new variant") {
+                            let label = move.variant
+                            move = move.asVariant
+                            move.variant = label
+                        }
+                    }
                 }
                 Section {
                     ForEach(Movement.groups, id: \.self) { muscle in
@@ -73,11 +96,23 @@ struct MovementForm: View {
                 }
             }
             .navigationTitle("Movement")
+            .sheet(item: $equipment) { profile in
+                EquipmentForm(profile: profile) { updated in
+                    move.setup = updated
+                    equipment = nil
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         if store.change({ book in
+                            if let profile = move.setup {
+                                var gear = book.settings.equipment ?? []
+                                gear.removeAll { $0.id == profile.id }
+                                gear.append(profile)
+                                book.settings.equipment = gear
+                            }
                             book.settings.library.removeAll { $0.id == move.id }
                             book.settings.library.append(move)
                         }) { saved(move) }
