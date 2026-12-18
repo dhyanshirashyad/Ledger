@@ -1,0 +1,94 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 77;
+ objects = {
+  B10000000000000000000001 = {isa = PBXNativeTarget; buildConfigurationList = B10000000000000000000004; buildPhases = (B10000000000000000000005,); buildRules = (); dependencies = (B10000000000000000000006,); fileSystemSynchronizedGroups = (B10000000000000000000002,); name = LedgerStorageTests; productName = LedgerStorageTests; productReference = B10000000000000000000003; productType = "com.apple.product-type.bundle.unit-test"; };
+  B10000000000000000000002 = {isa = PBXFileSystemSynchronizedRootGroup; path = LedgerStorageTests; sourceTree = "<group>"; };
+  B10000000000000000000003 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = LedgerStorageTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+  B10000000000000000000004 = {isa = XCConfigurationList; buildConfigurations = (B10000000000000000000008,B10000000000000000000009,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+  B10000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+  B10000000000000000000006 = {isa = PBXTargetDependency; target = AAAAAAAAAAAAAAAAAAAAAAA5; targetProxy = B10000000000000000000007; };
+  B10000000000000000000007 = {isa = PBXContainerItemProxy; containerPortal = AAAAAAAAAAAAAAAAAAAAAAA1; proxyType = 1; remoteGlobalIDString = AAAAAAAAAAAAAAAAAAAAAAA5; remoteInfo = Ledger; };
+  B10000000000000000000008 = {isa = XCBuildConfiguration; name = Debug; buildSettings = { BUNDLE_LOADER = "$(TEST_HOST)"; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = org.personaltraining.ledger.local.tests; PRODUCT_NAME = LedgerStorageTests; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Ledger.app/Ledger"; TARGETED_DEVICE_FAMILY = 1; }; };
+  B10000000000000000000009 = {isa = XCBuildConfiguration; name = Release; buildSettings = { BUNDLE_LOADER = "$(TEST_HOST)"; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = org.personaltraining.ledger.local.tests; PRODUCT_NAME = LedgerStorageTests; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Ledger.app/Ledger"; TARGETED_DEVICE_FAMILY = 1; }; };
+
+  AAAAAAAAAAAAAAAAAAAAAA64 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Shared/Data/Model/WeightUnit.swift"; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAAC8 = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA64; };
+  AAAAAAAAAAAAAAAAAAAAAA65 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkoutDataKit/Extension/Array+sorted.swift"; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAAC9 = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA65; };
+  AAAAAAAAAAAAAAAAAAAAAA66 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkoutDataKit/Extension/Array+uniq.swift"; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAACA = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA66; };
+  AAAAAAAAAAAAAAAAAAAAAA67 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkoutDataKit/Extension/Codable+NSManagedObjectContext.swift"; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAACB = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA67; };
+  AAAAAAAAAAAAAAAAAAAAAA68 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkoutDataKit/Extension/OSLog+Logs.swift"; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAACC = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA68; };
+  AAAAAAAAAAAAAAAAAAAAAA69 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkoutDataKit/Extension/UserDefaults+HiddenExerciseUuids.swift"; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAACD = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA69; };
+  AAAAAAAAAAAAAAAAAAAAAA6A = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkoutDataKit/Model/Exercise.swift"; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAACE = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA6A; };
+  AAAAAAAAAAAAAAAAAAAAAA6B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkoutDataKit/Model/ExerciseGroup.swift"; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAACF = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA6B; };
+  AAAAAAAAAAAAAAAAAAAAAA6C = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkoutDataKit/Model/ExerciseStore.swift"; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAAD0 = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA6C; };
+  AAAAAAAAAAAAAAAAAAAAAA6D = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkoutDataKit/Model/RPE.swift"; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAAD1 = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA6D; };
+  AAAAAAAAAAAAAAAAAAAAAA6E = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkoutDataKit/Model/Workout/Workout.swift"; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAAD2 = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA6E; };
+  AAAAAAAAAAAAAAAAAAAAAA6F = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkoutDataKit/Model/Workout/WorkoutExercise.swift"; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAAD3 = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA6F; };
+  AAAAAAAAAAAAAAAAAAAAAA70 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkoutDataKit/Model/Workout/WorkoutSet.swift"; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAAD4 = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA70; };
+  AAAAAAAAAAAAAAAAAAAAAA71 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkoutDataKit/Model/WorkoutPlan/WorkoutPlan.swift"; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAAD5 = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA71; };
+  AAAAAAAAAAAAAAAAAAAAAA72 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkoutDataKit/Model/WorkoutPlan/WorkoutRoutine.swift"; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAAD6 = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA72; };
+  AAAAAAAAAAAAAAAAAAAAAA73 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkoutDataKit/Model/WorkoutPlan/WorkoutRoutineExercise.swift"; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAAD7 = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA73; };
+  AAAAAAAAAAAAAAAAAAAAAA74 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkoutDataKit/Model/WorkoutPlan/WorkoutRoutineSet.swift"; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAAD8 = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA74; };
+  AAAAAAAAAAAAAAAAAAAAAA75 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkoutDataKit/Model/WorkoutSetTag.swift"; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAAD9 = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA75; };
+
+  AAAAAAAAAAAAAAAAAAAAAAA1 = {isa = PBXProject; buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAAA2; developmentRegion = en; knownRegions = (en, Base); mainGroup = AAAAAAAAAAAAAAAAAAAAAAA3; preferredProjectObjectVersion = 77; productRefGroup = AAAAAAAAAAAAAAAAAAAAAAA4; projectDirPath = ""; projectRoot = ""; targets = (AAAAAAAAAAAAAAAAAAAAAAA5,B10000000000000000000001,); };
+  AAAAAAAAAAAAAAAAAAAAAAA3 = {isa = PBXGroup; children = (B10000000000000000000002,AAAAAAAAAAAAAAAAAAAAAAA6,AAAAAAAAAAAAAAAAAAAAAAA7,AAAAAAAAAAAAAAAAAAAAAAA4,); sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAAA4 = {isa = PBXGroup; children = (B10000000000000000000003,AAAAAAAAAAAAAAAAAAAAAAA8,); name = Products; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAAA6 = {isa = PBXFileSystemSynchronizedRootGroup; path = Ledger; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAAA7 = {isa = PBXGroup; children = (AAAAAAAAAAAAAAAAAAAAAA64,AAAAAAAAAAAAAAAAAAAAAA65,AAAAAAAAAAAAAAAAAAAAAA66,AAAAAAAAAAAAAAAAAAAAAA67,AAAAAAAAAAAAAAAAAAAAAA68,AAAAAAAAAAAAAAAAAAAAAA69,AAAAAAAAAAAAAAAAAAAAAA6A,AAAAAAAAAAAAAAAAAAAAAA6B,AAAAAAAAAAAAAAAAAAAAAA6C,AAAAAAAAAAAAAAAAAAAAAA6D,AAAAAAAAAAAAAAAAAAAAAA6E,AAAAAAAAAAAAAAAAAAAAAA6F,AAAAAAAAAAAAAAAAAAAAAA70,AAAAAAAAAAAAAAAAAAAAAA71,AAAAAAAAAAAAAAAAAAAAAA72,AAAAAAAAAAAAAAAAAAAAAA73,AAAAAAAAAAAAAAAAAAAAAA74,AAAAAAAAAAAAAAAAAAAAAA75,); name = Iron; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAAA8 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Ledger.app; sourceTree = BUILT_PRODUCTS_DIR; };
+  AAAAAAAAAAAAAAAAAAAAAAA5 = {isa = PBXNativeTarget; buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAAA9; buildPhases = (AAAAAAAAAAAAAAAAAAAAAAAA,AAAAAAAAAAAAAAAAAAAAAAAB,AAAAAAAAAAAAAAAAAAAAAAAC,); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (AAAAAAAAAAAAAAAAAAAAAAA6,); name = Ledger; productName = Ledger; productReference = AAAAAAAAAAAAAAAAAAAAAAA8; productType = "com.apple.product-type.application"; };
+  AAAAAAAAAAAAAAAAAAAAAAAA = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (AAAAAAAAAAAAAAAAAAAAAAC8,AAAAAAAAAAAAAAAAAAAAAAC9,AAAAAAAAAAAAAAAAAAAAAACA,AAAAAAAAAAAAAAAAAAAAAACB,AAAAAAAAAAAAAAAAAAAAAACC,AAAAAAAAAAAAAAAAAAAAAACD,AAAAAAAAAAAAAAAAAAAAAACE,AAAAAAAAAAAAAAAAAAAAAACF,AAAAAAAAAAAAAAAAAAAAAAD0,AAAAAAAAAAAAAAAAAAAAAAD1,AAAAAAAAAAAAAAAAAAAAAAD2,AAAAAAAAAAAAAAAAAAAAAAD3,AAAAAAAAAAAAAAAAAAAAAAD4,AAAAAAAAAAAAAAAAAAAAAAD5,AAAAAAAAAAAAAAAAAAAAAAD6,AAAAAAAAAAAAAAAAAAAAAAD7,AAAAAAAAAAAAAAAAAAAAAAD8,AAAAAAAAAAAAAAAAAAAAAAD9,); runOnlyForDeploymentPostprocessing = 0; };
+  AAAAAAAAAAAAAAAAAAAAAAAB = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+  AAAAAAAAAAAAAAAAAAAAAAAC = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+  AAAAAAAAAAAAAAAAAAAAAAA2 = {isa = XCConfigurationList; buildConfigurations = (AAAAAAAAAAAAAAAAAAAAAAAD,AAAAAAAAAAAAAAAAAAAAAAAE,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+  AAAAAAAAAAAAAAAAAAAAAAA9 = {isa = XCConfigurationList; buildConfigurations = (AAAAAAAAAAAAAAAAAAAAAAAF,AAAAAAAAAAAAAAAAAAAAAA10,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+  AAAAAAAAAAAAAAAAAAAAAAAD = {isa = XCBuildConfiguration; name = Debug; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "LEDGER DEBUG"; ENABLE_TESTABILITY = YES; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; };
+  AAAAAAAAAAAAAAAAAAAAAAAF = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
+    ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+    CODE_SIGN_STYLE = Automatic;
+    CURRENT_PROJECT_VERSION = 1;
+    MARKETING_VERSION = 0.1;
+    GENERATE_INFOPLIST_FILE = YES;
+    INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+    INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+    PRODUCT_BUNDLE_IDENTIFIER = org.personaltraining.ledger.local;
+    PRODUCT_NAME = Ledger;
+    TARGETED_DEVICE_FAMILY = 1;
+  }; };
+  AAAAAAAAAAAAAAAAAAAAAAAE = {isa = XCBuildConfiguration; name = Release; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "LEDGER "; SWIFT_OPTIMIZATION_LEVEL = "-O"; }; };
+  AAAAAAAAAAAAAAAAAAAAAA10 = {isa = XCBuildConfiguration; name = Release; buildSettings = {
+    ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+    CODE_SIGN_STYLE = Automatic;
+    CURRENT_PROJECT_VERSION = 1;
+    MARKETING_VERSION = 0.1;
+    GENERATE_INFOPLIST_FILE = YES;
+    INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+    INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+    PRODUCT_BUNDLE_IDENTIFIER = org.personaltraining.ledger.local;
+    PRODUCT_NAME = Ledger;
+    TARGETED_DEVICE_FAMILY = 1;
+  }; };
+ };
+ rootObject = AAAAAAAAAAAAAAAAAAAAAAA1;
+}

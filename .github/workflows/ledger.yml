@@ -1,0 +1,23 @@
+name: Ledger iPhone
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ledger-native
+  cancel-in-progress: true
+jobs:
+  simulator:
+    if: github.event.repository.private == true
+    runs-on: macos-26
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile Swift and run portable tests
+        id: core
+        run: swift test
+      - name: Build Ledger and run storage tests
+        if: success() || failure()
+        run: bash Checks/apple.sh
