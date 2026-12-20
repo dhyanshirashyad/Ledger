@@ -18,7 +18,7 @@ enum RestAlerts {
         center.add(UNNotificationRequest(identifier: key, content: content, trigger: timer), withCompletionHandler: nil)
     }
 
-    static func request(_ completion: @escaping (Bool) -> Void) {
+    static func request(_ completion: @escaping @MainActor (Bool) -> Void) {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert,.sound]) { allowed, _ in
             DispatchQueue.main.async { completion(allowed) }
         }

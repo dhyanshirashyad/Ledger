@@ -147,6 +147,21 @@ struct Journal: Codable, Equatable {
     var draft: Session? { sessions.first { $0.end == nil } }
     var history: [Session] { sessions.filter { $0.end != nil }.sorted { $0.start > $1.start } }
 
+    func newWeightReadings(_ candidates: [Reading]) -> [Reading] {
+        var ids = Set(settings.readings.map(\.id))
+        var values = Dictionary(grouping: settings.readings.filter {
+            $0.label == "Body weight" && $0.unit == "kg"
+        }, by: \.date)
+        return candidates.filter { item in
+            guard item.label == "Body weight", item.unit == "kg", item.value.isFinite, item.value > 0,
+                  ids.insert(item.id).inserted,
+                  !(values[item.date] ?? []).contains(where: { abs($0.value - item.value) < 0.0001 })
+            else { return false }
+            values[item.date, default: []].append(item)
+            return true
+        }
+    }
+
     func previous(_ move: Movement, before date: Date) -> Block? {
         for session in history where session.start < date {
             if let block = session.blocks.first(where: { $0.move.matches(move) && $0.rows.contains(where: \.logged) }) {
@@ -204,6 +219,7 @@ struct Journal: Codable, Equatable {
                 guard unique(block.rows) else { throw LedgerError("Duplicate set identifier.") }
                 for row in block.rows {
                     guard block.move.sides == (row.right != nil),
+                          (row.low ?? 0) <= (row.high ?? 9999),
                           [row.low,row.high,row.leftTarget,row.rightTarget].compactMap({$0}).allSatisfy({ (0...9999).contains($0) }),
                           row.results.allSatisfy({ e in
                               (!e.done || e.valid || (block.move.basis == .legacy && e.count == 0 && e.kg != nil)) &&

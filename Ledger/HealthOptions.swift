@@ -1,7 +1,7 @@
+#if LEDGER_HEALTH
 import SwiftUI
 import HealthKit
 
-// Compiled in every configuration. Only builds signed for HealthKit expose the commands.
 struct HealthOptions: View {
     @EnvironmentObject var store: Store
     @State private var health = HKHealthStore()
@@ -10,11 +10,7 @@ struct HealthOptions: View {
     @State private var selected: Session?
     @State private var pending: [Reading] = []
     static var enabled: Bool {
-        #if LEDGER_HEALTH
         return HKHealthStore.isHealthDataAvailable()
-        #else
-        return false
-        #endif
     }
 
     var body: some View {
@@ -40,7 +36,7 @@ struct HealthOptions: View {
                         Button { selected = session } label: { SessionLine(item: session) }
                     }
                 } header: { Text("Save a workout to Health") } footer: {
-                    Text("Only the workout type and time interval are sent. Check for existing Iron or Watch workouts before saving. No automatic edits or deletion in Health.")
+                    Text("Saves the workout type, time interval and a sync identifier. Check for existing Iron or Watch workouts first. Exporting again does not update a previous export.")
                 }
             } else {
                 Text("This build or device does not support Apple Health. All tracking remains available locally.")
@@ -73,13 +69,7 @@ struct HealthOptions: View {
                     }
                     DispatchQueue.main.async {
                         busy = false
-                        pending = readings.filter { reading in
-                            !store.book.settings.readings.contains { existing in
-                                existing.id == reading.id || (existing.date == reading.date &&
-                                    existing.unit == reading.unit && existing.label == reading.label &&
-                                    abs(existing.value - reading.value) < 0.0001)
-                            }
-                        }
+                        pending = error == nil ? store.book.newWeightReadings(readings) : []
                         status = error?.localizedDescription ?? (pending.isEmpty ? "No new accessible readings." : "")
                     }
                 }
@@ -95,6 +85,9 @@ struct HealthOptions: View {
             defer { busy = false }
             do {
                 try await health.requestAuthorization(toShare: [HKObjectType.workoutType()], read: [])
+                guard health.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized else {
+                    throw LedgerError("Workout sharing is disabled in Health. Your local session is unchanged.")
+                }
                 let config = HKWorkoutConfiguration()
                 config.activityType = .traditionalStrengthTraining
                 let builder = HKWorkoutBuilder(healthStore: health, configuration: config, device: nil)
@@ -102,9 +95,12 @@ struct HealthOptions: View {
                 try await builder.addMetadata([HKMetadataKeySyncIdentifier: "Ledger." + session.id.uuidString,
                                                HKMetadataKeySyncVersion: 1])
                 try await builder.endCollection(at: end)
-                _ = try await builder.finishWorkout()
-                status = "Sent workout to Health. Repeated exports use the same Health sync identifier."
+                guard try await builder.finishWorkout() != nil else {
+                    throw LedgerError("Health did not confirm a new workout. Check for an existing export.")
+                }
+                status = "Health confirmed the workout."
             } catch { status = error.localizedDescription }
         }
     }
 }
+#endif

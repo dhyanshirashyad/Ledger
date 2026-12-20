@@ -42,7 +42,9 @@ struct ProgressLog: View {
                 Section {
                     NavigationLink("Training phases") { Phases() }
                     NavigationLink("Compare progress photos") { PhotoComparison() }
+                    #if LEDGER_HEALTH
                     if HealthOptions.enabled { NavigationLink("Apple Health") { HealthOptions() } }
+                    #endif
                 }
                 Section {
                     ForEach(series.reversed()) { reading in

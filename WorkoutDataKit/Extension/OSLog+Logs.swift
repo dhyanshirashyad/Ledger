@@ -6,6 +6,7 @@
 //  Copyright © 2020 Karim Abou Zeid Software. All rights reserved.
 //
 
+import Foundation
 import os.log
 
 extension OSLog {

@@ -97,17 +97,24 @@ extension Journal {
     func samples(for movement: Movement, metric: Metric, right: Bool, reps: Int? = nil,
                  kind: String? = nil, maxRPE: Double? = nil, minRIR: Double? = nil) -> [Sample] {
         var best: [Int: Double] = [:]
+        var baseline: [Int: Double] = [:]
+        var previousDate: Date?
         var points: [Sample] = []
         for item in history.reversed() {
-            let baseline = best
+            if previousDate != item.start {
+                previousDate = item.start
+                baseline = best
+            }
             let mass = bodyMass(on: item.start)
             var candidates: [(Double, Effort, Bool)] = []
             let blocks = item.blocks.filter { movement.matches($0.move) }
             for row in blocks.flatMap(\.rows) where row.kind != "Warm-up" {
-                guard kind == nil || row.kind == kind else { continue }
                 let chosen = right && metric != .gap ? row.right : row.first
                 guard let effort = chosen, effort.done, effort.valid, let count = effort.count,
                       let kg = effort.kg, reps == nil || reps == count else { continue }
+                // Narrowing the chart must never erase a heavier historical result.
+                best[count] = max(best[count] ?? kg, kg)
+                guard kind == nil || row.kind == kind else { continue }
                 func included(_ e: Effort) -> Bool {
                     if let maxRPE, (e.rpe ?? .infinity) > maxRPE { return false }
                     if let minRIR, (e.rir ?? -1) < minRIR { return false }
@@ -140,8 +147,7 @@ extension Journal {
                 }
                 let previous = baseline[count]
                 let eligible = !movement.timed && movement.basis != .legacy && movement.basis != .assisted
-                let record = eligible && previous.map { kg > $0 } == true
-                best[count] = max(best[count] ?? kg, kg)
+                let record = eligible && previous.map { kg - $0 > 0.000001 } == true
                 candidates.append((value, effort, record))
             }
             let assisted = metric == .load && movement.basis == .assisted

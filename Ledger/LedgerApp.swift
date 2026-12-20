@@ -14,6 +14,7 @@ extension Double {
 }
 
 @main
+@MainActor
 struct LedgerApp: App {
     @StateObject private var store = Store()
     var body: some Scene {

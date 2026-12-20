@@ -1,4 +1,6 @@
 import XCTest
+import SwiftUI
+import UIKit
 @testable import Ledger
 
 final class PersistenceTests: XCTestCase {
@@ -75,5 +77,80 @@ final class PersistenceTests: XCTestCase {
         let kg = WeightUnit.convert(weight: 100, from: .imperial, to: .metric)
         XCTAssertEqual(kg, 45.359237, accuracy: 0.0001)
         XCTAssertEqual(WeightUnit.convert(weight: kg, from: .metric, to: .imperial), 100, accuracy: 0.0001)
+    }
+
+    @MainActor
+    func testReorderAndDeletePreservePairedResults() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let a = Movement(name:"Curl", basis:.limb, sides:true, setup:Equipment(machine:"A"))
+        let b = Movement(name:"Press")
+        let left = Effort(kg:14,count:8,rpe:8,rir:2,done:true)
+        let right = Effort(kg:12,count:6,rir:1,done:true)
+        let paired = Round(first:left, right:right, low:6, high:9, leftTarget:9, rightTarget:7)
+        let partial = Round(first:Effort(),right:right)
+        var session = Session(blocks:[Block(move:a,rows:[paired,partial],note:"Tempo",superset:"A"),
+                                      Block(move:b,rows:[Round(first:left)])])
+        do {
+            let store = Store(directory: root)
+            XCTAssertNil(store.blocked)
+            XCTAssertTrue(store.change { $0.sessions = [session] })
+            session.blocks.reverse()
+            session.blocks[1].rows.reverse()
+            session.end = Date()
+            XCTAssertTrue(store.change { $0.sessions[0] = session })
+            store.open()
+            XCTAssertEqual(store.book.history,[session])
+            session.blocks.removeFirst()
+            XCTAssertTrue(store.change { $0.sessions[0] = session })
+        }
+        let reopened = try Database(directory:root)
+        XCTAssertEqual(try reopened.read().history,[session])
+    }
+
+    @MainActor
+    func testInvalidReplacementLeavesReadableJournalAndPriorCheckpoint() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = Store(directory:root)
+        store.start()
+        let prior = store.book
+        _ = try XCTUnwrap(prior.draft)
+        XCTAssertTrue(store.change(checkpoint:true) { $0.sessions[0].title = "After checkpoint" })
+        let original = store.book
+        XCTAssertNotNil(original.draft)
+        XCTAssertFalse(store.change(checkpoint:true) { $0.sessions.append(Session()) })
+        XCTAssertNotNil(store.error)
+        XCTAssertEqual(store.book,original)
+        store.open()
+        XCTAssertNil(store.blocked)
+        XCTAssertEqual(store.book,original)
+        let path = try XCTUnwrap(store.recovery)
+        let recovered = try JSONDecoder().decode(Archive.self,from:Data(contentsOf:path)).unpack()
+        XCTAssertEqual(recovered,prior)
+    }
+
+    @MainActor
+    func testRootScreensLoadWithHistoryAndPartialDraft() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = Store(directory:root)
+        let movement = Movement(name:"Row",basis:.limb,sides:true)
+        let row = Round(first:Effort(kg:12,count:8,done:true),right:Effort())
+        let history = Session(start:Date().addingTimeInterval(-600),end:Date(),
+                              blocks:[Block(move:movement,rows:[row])])
+        XCTAssertTrue(store.change { $0.sessions = [history] })
+        store.start(history.repeatable)
+        XCTAssertNil(store.blocked)
+        guard store.book.sessions.count == 2 else { return XCTFail("Expected a saved session and draft") }
+        XCTAssertTrue(store.change { $0.sessions[1].blocks[0].rows[0].first.done = true })
+        let screens = [AnyView(Home()),AnyView(Train()),AnyView(Plans()),AnyView(Insights()),AnyView(ProgressLog())]
+        for screen in screens {
+            let host = UIHostingController(rootView:screen.environmentObject(store))
+            host.loadViewIfNeeded()
+            host.view.frame = CGRect(x:0,y:0,width:375,height:812)
+            host.view.layoutIfNeeded()
+            XCTAssertTrue(host.isViewLoaded)
+        }
     }
 }

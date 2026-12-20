@@ -2,6 +2,7 @@ import CoreData
 import SwiftUI
 
 // One SQLite transaction covers the exercise catalog, plans, drafts and completed sets.
+@MainActor
 final class Database {
     private static let model = Bundle.main.url(forResource: "Ledger", withExtension: "momd")
         .flatMap { NSManagedObjectModel(contentsOf: $0) }
@@ -18,14 +19,12 @@ final class Database {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         guard let model = Self.model else { throw LedgerError("The Ledger data model could not be loaded.") }
         container = NSPersistentContainer(name: "Ledger", managedObjectModel: model)
-        let location = NSPersistentStoreDescription(url: directory.appendingPathComponent("Ledger.sqlite"))
-        location.shouldAddStoreAsynchronously = false
-        location.shouldMigrateStoreAutomatically = false
-        location.setOption(FileProtectionType.complete.rawValue as NSString, forKey: NSPersistentStoreFileProtectionKey)
-        container.persistentStoreDescriptions = [location]
-        var failure: Error?
-        container.loadPersistentStores { _, error in failure = error }
-        if let failure { throw failure }
+        // Never expose a writer before this single local store has opened successfully.
+        try container.persistentStoreCoordinator.addPersistentStore(
+            type: .sqlite, at: directory.appendingPathComponent("Ledger.sqlite"),
+            options: [NSPersistentStoreFileProtectionKey: FileProtectionType.complete.rawValue,
+                      NSMigratePersistentStoresAutomaticallyOption: false,
+                      NSInferMappingModelAutomaticallyOption: false])
     }
 
     func read() throws -> Journal {
@@ -52,6 +51,7 @@ final class Database {
                     throw LedgerError("Missing exercise snapshot.")
                 }
                 let move = try decoder.decode(Movement.self, from: data)
+                guard move.id == x.exerciseUuid else { throw LedgerError("Exercise identity mismatch.") }
                 var block = Block(id: key, move: move, rows: [], note: x.comment ?? "", superset: x.superset ?? "")
                 for child in x.workoutSets?.array ?? [] {
                     guard let s = child as? WorkoutSet, let sid = s.uuid else { throw LedgerError("Missing set.") }
@@ -153,6 +153,7 @@ final class Database {
     }
 }
 
+@MainActor
 final class Store: ObservableObject {
     @Published private(set) var book = Journal()
     @Published var error: String?
@@ -165,21 +166,28 @@ final class Store: ObservableObject {
         RestAlerts.schedule(enabled ? book.draft?.restUntil : nil)
     }
     private var database: Database?
+    private let storeDirectory: URL?
     var recovery: URL? { database?.recoveryURL }
     var unit: WeightUnit { book.settings.pounds ? .imperial : .metric }
     var symbol: String { book.settings.pounds ? "lb" : "kg" }
     func display(_ kg: Double) -> Double { WeightUnit.convert(weight: kg, from: .metric, to: unit) }
     func kg(_ value: Double) -> Double { WeightUnit.convert(weight: value, from: unit, to: .metric) }
-    init() { open() }
+    init(directory: URL? = nil) {
+        storeDirectory = directory
+        open()
+    }
     func open() {
         do {
-            let directory = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                                        appropriateFor: nil, create: true)
+            let directory = try storeDirectory ?? FileManager.default.url(for: .applicationSupportDirectory,
+                in: .userDomainMask, appropriateFor: nil, create: true)
             let db = try Database(directory: directory)
             book = try db.read()
             database = db
             blocked = nil
-        } catch { blocked = error.localizedDescription }
+        } catch {
+            database = nil
+            blocked = error.localizedDescription
+        }
     }
     @discardableResult
     func change(checkpoint: Bool = false, _ action: (inout Journal) -> Void) -> Bool {
@@ -187,7 +195,11 @@ final class Store: ObservableObject {
         do {
             var next = book
             action(&next)
-            if checkpoint { try database.checkpoint(book) }
+            if checkpoint {
+                // A rejected preview must never replace the previous recovery copy.
+                try next.validate()
+                try database.checkpoint(book)
+            }
             try database.save(next, from: book)
             if checkpoint {
                 do {
